@@ -22,33 +22,31 @@ function ProjectMetaBlock({
   hovered: boolean;
 }) {
   return (
-    <div className="flex h-full flex-col justify-between">
+    <div className="flex h-full flex-col justify-between text-[#FFFFFF]">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] tracking-[0.2em]">
-          <span className="text-[#C8C8C8]">
+          <span>
             ARCHIVE // {project.index} · {project.category}
           </span>
-          <span className="border border-[#242424] bg-[#0B0B0B] px-2 py-0.5 text-[#9A9A9A]">
+          <span className="border border-white/40 bg-[#000000] px-2 py-0.5 text-[#FFFFFF]">
             {project.status}
           </span>
         </div>
 
-        <h3 className="mt-5 font-sans text-2xl font-medium tracking-[-0.025em] text-[#F5F5F5] glow-heading sm:text-3xl">
+        <h3 className="mt-5 font-sans text-2xl font-medium tracking-[-0.025em] text-[#FFFFFF] glow-heading sm:text-3xl">
           {project.name}
         </h3>
-        <p className="mt-1 font-mono text-xs tracking-[0.08em] text-[#7D7D7D]">
+        <p className="mt-1 font-mono text-xs tracking-[0.08em] text-[#FFFFFF]">
           {project.subtitle}
         </p>
 
-        <p className="mt-5 text-sm leading-[1.8] text-[#9C9C9C]">
+        <p className="mt-5 text-sm leading-[1.8] text-[#FFFFFF]">
           {project.description}
         </p>
 
         <p
-          className={`mt-4 border-l pl-3 font-mono text-[11px] leading-relaxed transition-colors duration-300 ${
-            hovered
-              ? 'border-[#FFFFFF]/45 text-[#CCCCCC]'
-              : 'border-[#242424] text-[#666666]'
+          className={`mt-4 border-l pl-3 font-mono text-[11px] leading-relaxed text-[#FFFFFF] transition-colors duration-300 ${
+            hovered ? 'border-white' : 'border-white/40'
           }`}
         >
           {project.focusNote}
@@ -63,22 +61,22 @@ function ProjectMetaBlock({
           {project.technologies.map((tech) => (
             <li
               key={tech}
-              className="border border-[#1E1E1E] bg-[#090909] px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-[#9A9A9A]"
+              className="border border-white/35 bg-[#000000] px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-[#FFFFFF]"
             >
               {tech}
             </li>
           ))}
         </ul>
 
-        <div className="flex flex-wrap items-center gap-5 border-t border-[#161616] pt-4 font-mono text-[11px] tracking-[0.18em]">
+        <div className="flex flex-wrap items-center gap-5 border-t border-white/25 pt-4 font-mono text-[11px] tracking-[0.18em]">
           <a
             href={project.githubUrl}
             target="_blank"
             rel="noreferrer"
-            className="group/link inline-flex items-center gap-1.5 text-[#E8E8E8] transition-colors hover:text-[#FFFFFF]"
+            className="group/link inline-flex items-center gap-1.5 text-[#FFFFFF] glow-white-soft"
           >
             <span>GITHUB</span>
-            <ArrowUpRight className="h-3.5 w-3.5 text-[#A8A8A8] transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5 group-hover/link:text-[#FFFFFF]" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-[#FFFFFF] transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5" />
           </a>
 
           {project.liveUrl && (
@@ -86,7 +84,7 @@ function ProjectMetaBlock({
               href={project.liveUrl}
               target="_blank"
               rel="noreferrer"
-              className="group/link inline-flex items-center gap-1.5 text-[#9A9A9A] transition-colors hover:text-[#FFFFFF]"
+              className="group/link inline-flex items-center gap-1.5 text-[#FFFFFF]"
             >
               <span>LIVE DEMO</span>
               <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5" />
@@ -115,20 +113,20 @@ export function ProjectsSection() {
     <section
       id="projects"
       aria-labelledby="projects-heading"
-      className="relative border-t border-[#161616] bg-[#050505] py-24 sm:py-32 lg:py-40"
+      className="relative border-t border-white/25 bg-[#000000] py-24 sm:py-32 lg:py-40"
     >
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         {/* Section Header + Archive Category Filter */}
-        <div className="mb-16 flex flex-wrap items-end justify-between gap-6 border-b border-[#1A1A1A] pb-6">
+        <div className="mb-16 flex flex-wrap items-end justify-between gap-6 border-b border-white/25 pb-6">
           <div>
-            <div className="flex items-center gap-3 font-mono text-[11px] tracking-[0.24em]">
-              <span className="text-[#E2E2E2] glow-label">02</span>
-              <span className="text-[#3A3A3A]">//</span>
-              <h2 id="projects-heading" className="text-[#F5F5F5] glow-label">
+            <div className="flex items-center gap-3 font-mono text-[11px] tracking-[0.24em] text-[#FFFFFF]">
+              <span className="glow-label">02</span>
+              <span>//</span>
+              <h2 id="projects-heading" className="glow-label">
                 THE WORKSPACE — PROJECTS &amp; EXPERIMENTS
               </h2>
             </div>
-            <p className="mt-4 max-w-2xl font-sans text-xl text-[#9E9E9E] sm:text-2xl">
+            <p className="mt-4 max-w-2xl font-sans text-xl text-[#FFFFFF] sm:text-2xl">
               An archive of platforms, interactive experiments, and personal
               prototypes — clearly separated by stage and intent.
             </p>
@@ -148,10 +146,10 @@ export function ProjectsSection() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setFilter(cat)}
-                  className={`border px-3 py-1.5 font-mono text-[10px] tracking-[0.18em] transition-all ${
+                  className={`cursor-pointer border px-3 py-1.5 font-mono text-[10px] tracking-[0.18em] transition-all ${
                     active
-                      ? 'border-[#FFFFFF]/35 bg-[#0F0F0F] text-[#FFFFFF] glow-panel'
-                      : 'border-[#1C1C1C] bg-[#030303] text-[#707070] hover:border-[#343434] hover:text-[#D0D0D0]'
+                      ? 'border-white bg-[#FFFFFF] text-[#000000]'
+                      : 'border-white/35 bg-[#000000] text-[#FFFFFF] hover:border-white'
                   }`}
                 >
                   {cat}
@@ -161,7 +159,7 @@ export function ProjectsSection() {
           </div>
         </div>
 
-        {/* Flush-Aligned Varied Editorial Layouts (100% Consistent Outer Rails) */}
+        {/* Flush-Aligned Varied Editorial Layouts */}
         <div className="space-y-12 lg:space-y-14">
           {visibleProjects.map((project, idx) => {
             const isPanoramic = project.id === 'echoes';
@@ -178,23 +176,23 @@ export function ProjectsSection() {
                   transition={{ duration: 0.7 }}
                   onMouseEnter={() => setHoveredId(project.id)}
                   onMouseLeave={() => setHoveredId(null)}
-                  className="border border-[#1B1B1B] bg-[#070707] transition-all glow-panel glow-panel-hover"
+                  className="border border-white/30 bg-[#000000] transition-all glow-panel glow-panel-hover"
                 >
-                  <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[#181818] sm:aspect-[21/9]">
+                  <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-white/25 sm:aspect-[21/9]">
                     <ProjectVisualCanvas
                       type={project.visualType}
                       hovered={hoveredId === project.id}
                     />
                     <div className="pointer-events-none absolute bottom-4 left-5 right-5 flex items-end justify-between sm:bottom-6 sm:left-8 sm:right-8">
                       <div>
-                        <span className="font-mono text-[10px] tracking-[0.22em] text-[#B8B8B8]">
+                        <span className="font-mono text-[10px] tracking-[0.22em] text-[#FFFFFF]">
                           ARCHIVE // {project.index} · {project.category}
                         </span>
-                        <h3 className="mt-1 font-sans text-2xl font-medium tracking-[-0.03em] text-[#F5F5F5] glow-heading sm:text-4xl">
+                        <h3 className="mt-1 font-sans text-2xl font-medium tracking-[-0.03em] text-[#FFFFFF] glow-heading sm:text-4xl">
                           {project.name}
                         </h3>
                       </div>
-                      <span className="hidden border border-[#262626] bg-[#030303]/85 px-2.5 py-1 font-mono text-[10px] tracking-[0.18em] text-[#A4A4A4] sm:inline">
+                      <span className="hidden border border-white/40 bg-[#000000] px-2.5 py-1 font-mono text-[10px] tracking-[0.18em] text-[#FFFFFF] sm:inline">
                         {project.status}
                       </span>
                     </div>
@@ -202,10 +200,10 @@ export function ProjectsSection() {
 
                   <div className="grid grid-cols-1 gap-8 p-5 sm:p-7 lg:grid-cols-12 lg:p-8">
                     <div className="lg:col-span-7">
-                      <p className="text-sm leading-[1.8] text-[#9C9C9C] sm:text-base">
+                      <p className="text-sm leading-[1.8] text-[#FFFFFF] sm:text-base">
                         {project.description}
                       </p>
-                      <p className="mt-3 font-mono text-[11px] text-[#6A6A6A]">
+                      <p className="mt-3 font-mono text-[11px] text-[#FFFFFF]">
                         {project.focusNote}
                       </p>
                     </div>
@@ -214,7 +212,7 @@ export function ProjectsSection() {
                         {project.technologies.map((tech) => (
                           <li
                             key={tech}
-                            className="border border-[#1E1E1E] bg-[#0B0B0B] px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-[#9A9A9A]"
+                            className="border border-white/35 bg-[#000000] px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-[#FFFFFF]"
                           >
                             {tech}
                           </li>
@@ -224,10 +222,10 @@ export function ProjectsSection() {
                         href={project.githubUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="group/link inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.18em] text-[#E8E8E8] hover:text-[#FFFFFF]"
+                        className="group/link inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.18em] text-[#FFFFFF] glow-white-soft"
                       >
                         <span>INSPECT ON GITHUB</span>
-                        <ArrowUpRight className="h-3.5 w-3.5 text-[#A8A8A8] transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5 group-hover/link:text-[#FFFFFF]" />
+                        <ArrowUpRight className="h-3.5 w-3.5 text-[#FFFFFF] transition-transform group-hover/link:-translate-y-0.5 group-hover/link:translate-x-0.5" />
                       </a>
                     </div>
                   </div>
@@ -245,10 +243,10 @@ export function ProjectsSection() {
                 transition={{ duration: 0.7 }}
                 onMouseEnter={() => setHoveredId(project.id)}
                 onMouseLeave={() => setHoveredId(null)}
-                className="grid grid-cols-1 gap-8 border border-[#1B1B1B] bg-[#070707] p-5 transition-all glow-panel glow-panel-hover sm:p-7 lg:grid-cols-12 lg:gap-10 lg:p-8"
+                className="grid grid-cols-1 gap-8 border border-white/30 bg-[#000000] p-5 transition-all glow-panel glow-panel-hover sm:p-7 lg:grid-cols-12 lg:gap-10 lg:p-8"
               >
                 <div
-                  className={`aspect-[16/10] overflow-hidden border border-[#181818] bg-[#060606] lg:aspect-auto lg:min-h-[330px] ${
+                  className={`aspect-[16/10] overflow-hidden border border-white/25 bg-[#000000] lg:aspect-auto lg:min-h-[330px] ${
                     isReversed
                       ? 'order-1 lg:order-2 lg:col-span-7'
                       : 'lg:col-span-7'
@@ -278,29 +276,29 @@ export function ProjectsSection() {
 
         {/* Archive Experiments & Prototypes Ledger */}
         <div className="mt-20">
-          <div className="mb-6 flex items-center justify-between font-mono text-[10px] tracking-[0.22em] text-[#666666]">
+          <div className="mb-6 flex items-center justify-between font-mono text-[10px] tracking-[0.22em] text-[#FFFFFF]">
             <span>EXPERIMENTS, STUDIES &amp; PROTOTYPES</span>
             <span>ARCHIVE LEDGER</span>
           </div>
 
-          <div className="border-t border-[#1B1B1B]">
+          <div className="border-t border-white/25">
             {ARCHIVE_EXPERIMENTS.map((exp) => (
               <div
                 key={exp.id}
-                className="grid grid-cols-1 gap-3 border-b border-[#161616] py-5 transition-colors hover:bg-[#090909]/80 sm:px-3 lg:grid-cols-12 lg:items-center"
+                className="grid grid-cols-1 gap-3 border-b border-white/25 py-5 text-[#FFFFFF] transition-colors sm:px-3 lg:grid-cols-12 lg:items-center"
               >
                 <div className="flex items-center gap-4 lg:col-span-4">
-                  <span className="font-mono text-[10px] tracking-[0.18em] text-[#A8A8A8]">
+                  <span className="font-mono text-[10px] tracking-[0.18em]">
                     {exp.code}
                   </span>
-                  <h4 className="font-sans text-base font-medium text-[#EFEFEF]">
+                  <h4 className="font-sans text-base font-medium">
                     {exp.title}
                   </h4>
                 </div>
-                <p className="text-xs leading-relaxed text-[#848484] lg:col-span-6">
+                <p className="text-xs leading-relaxed lg:col-span-6">
                   {exp.summary}
                 </p>
-                <div className="font-mono text-[10px] tracking-[0.16em] text-[#6A6A6A] lg:col-span-2 lg:text-right">
+                <div className="font-mono text-[10px] tracking-[0.16em] lg:col-span-2 lg:text-right">
                   {exp.status}
                 </div>
               </div>

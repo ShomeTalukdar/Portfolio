@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NAV_ITEMS } from './data/portfolio';
 import { SystemBar } from './components/SystemBar';
 import { HeroSection } from './components/HeroSection';
@@ -8,43 +8,32 @@ import { ExploringSection } from './components/ExploringSection';
 import { BeyondCodeSection } from './components/BeyondCodeSection';
 import { NextChapterSection } from './components/NextChapterSection';
 import { ContactSection } from './components/ContactSection';
+import { CrtBarrelFilterDefs, CrtGlassOverlay } from './components/CrtOverlay';
 import { useReducedMotion } from './hooks/useReducedMotion';
-
-const SESSION_KEY = 'portfolio_awakened';
-
-function readAlreadyAwakened(): boolean {
-  try {
-    return window.sessionStorage.getItem(SESSION_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function markAwakenedInSession(): void {
-  try {
-    window.sessionStorage.setItem(SESSION_KEY, '1');
-  } catch {
-    // Ignore storage errors in restricted browsing contexts
-  }
-}
+import { useSmoothScroll } from './hooks/useSmoothScroll';
 
 export function App() {
   const reducedMotion = useReducedMotion();
-  const [playAwakening] = useState<boolean>(() => !readAlreadyAwakened());
-  const [awakened, setAwakened] = useState<boolean>(() => !playAwakening);
-  const [chromeVisible, setChromeVisible] = useState<boolean>(() => !playAwakening);
+  const playAwakening = !reducedMotion;
+  const [awakened, setAwakened] = useState<boolean>(false);
+  const [chromeVisible, setChromeVisible] = useState<boolean>(false);
   const [activeSection, setActiveSection] = useState<string>('');
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const { smoothScrollTo } = useSmoothScroll(scrollContainerRef);
 
-  const completeAwakening = useCallback(() => {
-    setChromeVisible(true);
-    setAwakened(true);
-    markAwakenedInSession();
+  // Ensure every page refresh starts cleanly at the top to play the awakening intro
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    scrollContainerRef.current?.scrollTo(0, 0);
   }, []);
 
-  // Choreographed ~2.6s awakening timeline (auto-completes cleanly & remembers per session)
+  // Choreographed ~2.6s awakening timeline on every load / refresh
   useEffect(() => {
-    if (reducedMotion || !playAwakening) {
-      completeAwakening();
+    if (reducedMotion) {
+      setChromeVisible(true);
+      setAwakened(true);
       return;
     }
 
@@ -54,79 +43,119 @@ export function App() {
 
     const finishTimer = window.setTimeout(() => {
       setAwakened(true);
-      markAwakenedInSession();
     }, 2650);
 
     return () => {
       window.clearTimeout(chromeTimer);
       window.clearTimeout(finishTimer);
     };
-  }, [completeAwakening, playAwakening, reducedMotion]);
+  }, [reducedMotion]);
 
-  // Section scroll-spy
+  // Exact deterministic scroll-spy based on section top positions (works reliably even on tall sections like Projects)
   useEffect(() => {
-    const sections = NAV_ITEMS.map((item) => document.getElementById(item.id)).filter(
-      (el): el is HTMLElement => el !== null,
-    );
+    const container = scrollContainerRef.current;
+    if (!container) return;
 
-    if (sections.length === 0) return;
+    let rafId = 0;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target.id) {
-          setActiveSection(visible[0].target.id);
-        }
-      },
-      {
-        rootMargin: '-28% 0px -52% 0px',
-        threshold: [0.05, 0.25, 0.5],
-      },
-    );
+    const computeActiveSection = () => {
+      rafId = 0;
+      const scrollTop = container.scrollTop;
+      const viewH = container.clientHeight;
 
-    sections.forEach((sec) => observer.observe(sec));
-
-    const onScrollTopReset = () => {
-      if (window.scrollY < window.innerHeight * 0.35) {
+      if (scrollTop < viewH * 0.35) {
         setActiveSection('');
+        return;
+      }
+
+      // If scrolled all the way to the bottom, always highlight the final section (CONTACT)
+      if (scrollTop + viewH >= container.scrollHeight - 24) {
+        setActiveSection(NAV_ITEMS[NAV_ITEMS.length - 1].id);
+        return;
+      }
+
+      const containerTop = container.getBoundingClientRect().top;
+      const probeOffset = viewH * 0.3;
+      let current = '';
+
+      for (const item of NAV_ITEMS) {
+        const el = document.getElementById(item.id);
+        if (!el) continue;
+        const topRelativeToViewport = el.getBoundingClientRect().top - containerTop;
+        if (topRelativeToViewport <= probeOffset) {
+          current = item.id;
+        } else {
+          break;
+        }
+      }
+
+      setActiveSection(current);
+    };
+
+    const onScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(computeActiveSection);
       }
     };
-    window.addEventListener('scroll', onScrollTopReset, { passive: true });
+
+    computeActiveSection();
+    container.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
 
     return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', onScrollTopReset);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      container.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
     };
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-[#030303] text-[#F5F5F5]">
+    <div className="fixed inset-0 overflow-hidden bg-[#000000] text-[#FFFFFF]">
+      {/* Hidden Single-Pass GPU Optical Fisheye Filter */}
+      <CrtBarrelFilterDefs />
+
       {/* Accessible Skip Navigation */}
       <a
         href="#journey"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:border focus:border-[#F5F5F5] focus:bg-[#030303] focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:text-[#F5F5F5]"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:border focus:border-[#FFFFFF] focus:bg-[#000000] focus:px-3 focus:py-2 focus:font-mono focus:text-xs focus:text-[#FFFFFF]"
       >
         Skip to content
       </a>
 
-      <SystemBar activeSection={activeSection} visible={chromeVisible} />
+      {/* Navigation mounted outside #crt-barrel so click hitboxes stay 1:1 accurate */}
+      <SystemBar
+        activeSection={activeSection}
+        visible={chromeVisible}
+        scrollContainerRef={scrollContainerRef}
+        onScrollTo={smoothScrollTo}
+        onSelectSection={setActiveSection}
+      />
 
-      <main>
-        <HeroSection
-          playAwakening={playAwakening}
-          awakened={awakened}
-          chromeVisible={chromeVisible}
-          onSkipAwakening={completeAwakening}
-        />
-        <JourneySection />
-        <ProjectsSection />
-        <ExploringSection />
-        <BeyondCodeSection />
-        <NextChapterSection />
-        <ContactSection />
-      </main>
+      {/* Optically Curved CRT Display Stage */}
+      <div className="crt-tube-stage relative h-full w-full overflow-hidden">
+        <div
+          ref={scrollContainerRef}
+          id="crt-viewport-scroll"
+          className="h-full w-full overflow-y-auto overflow-x-hidden"
+        >
+          <main>
+            <HeroSection
+              playAwakening={playAwakening}
+              awakened={awakened}
+              chromeVisible={chromeVisible}
+            />
+            <JourneySection />
+            <ProjectsSection />
+            <ExploringSection />
+            <BeyondCodeSection />
+            <NextChapterSection />
+            <ContactSection />
+          </main>
+        </div>
+      </div>
+
+      {/* Static Physical Outer Curved Glass Reflections & Corner Vignette */}
+      <CrtGlassOverlay />
     </div>
   );
 }

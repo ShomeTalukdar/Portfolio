@@ -32,18 +32,6 @@ interface SingleEye {
   bits: Uint8Array;
 }
 
-interface AmbientBit {
-  nx: number;
-  ny: number;
-  depth: number;
-  vx: number;
-  vy: number;
-  char: '0' | '1';
-  alpha: number;
-  phase: number;
-  flickerSpeed: number;
-}
-
 interface EyePreset {
   nx: number;
   ny: number;
@@ -177,7 +165,6 @@ export function ObservingVoidCanvas({
     const rand = seededRandom(mode === 'hero' ? 7331 : 2029);
 
     let eyes: SingleEye[] = [];
-    let ambientBits: AmbientBit[] = [];
 
     const pointer = {
       x: 0,
@@ -244,20 +231,6 @@ export function ObservingVoidCanvas({
 
       eyes.sort((a, b) => a.depth - b.depth);
 
-      // Tiny ambient binary particles scattered throughout the void
-      const bitCount = mode === 'hero' ? (isCompact ? 34 : 72) : 24;
-      ambientBits = Array.from({ length: bitCount }, () => ({
-        nx: rand(),
-        ny: rand(),
-        depth: 0.15 + rand() * 0.85,
-        vx: (rand() - 0.5) * 0.000012,
-        vy: 0.000008 + rand() * 0.00002,
-        char: rand() > 0.5 ? '1' : '0',
-        alpha: 0.05 + rand() * 0.13,
-        phase: rand() * Math.PI * 2,
-        flickerSpeed: 0.7 + rand() * 1.6,
-      }));
-
       pointer.smoothX = w * 0.5;
       pointer.smoothY = h * 0.5;
       pointer.x = w * 0.5;
@@ -282,13 +255,35 @@ export function ObservingVoidCanvas({
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
+    const startRaf = () => {
+      if (!rafId && isVisible && !document.hidden) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(render);
+      }
+    };
+
+    const stopRaf = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
     const io = new IntersectionObserver(
       (entries) => {
         isVisible = entries[0]?.isIntersecting ?? true;
+        if (isVisible) startRaf();
+        else stopRaf();
       },
       { threshold: 0.02 },
     );
     io.observe(canvas);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) stopRaf();
+      else startRaf();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     const updatePointer = (clientX: number, clientY: number) => {
       const rect = canvas.getBoundingClientRect();
@@ -329,16 +324,16 @@ export function ObservingVoidCanvas({
       ctx.translate(cx, cy);
       ctx.rotate(eye.tilt);
 
-      // Delicate, restrained slight white glow behind every open eye (subtle, never hazy or loud)
-      const bloomR = rx * (1.22 + awareness * 0.14);
+      // Deep pure-black contrast with crisp white glow behind open binary eyes
+      const bloomR = rx * (1.32 + awareness * 0.16);
       const bloomStrength =
-        (0.02 + depth * 0.03 + awareness * 0.03 + awakeningBoost * 0.025) *
+        (0.036 + depth * 0.055 + awareness * 0.045 + awakeningBoost * 0.035) *
         alpha *
         Math.max(0.25, openFactor);
-      const bloom = ctx.createRadialGradient(0, 0, rx * 0.12, 0, 0, bloomR);
+      const bloom = ctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, bloomR);
       bloom.addColorStop(0, `rgba(255, 255, 255, ${bloomStrength})`);
-      bloom.addColorStop(0.5, `rgba(255, 255, 255, ${bloomStrength * 0.24})`);
-      bloom.addColorStop(1, 'rgba(3, 3, 3, 0)');
+      bloom.addColorStop(0.5, `rgba(255, 255, 255, ${bloomStrength * 0.28})`);
+      bloom.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = bloom;
       ctx.fillRect(-bloomR, -bloomR, bloomR * 2, bloomR * 2);
 
@@ -380,7 +375,7 @@ export function ObservingVoidCanvas({
       ctx.closePath();
       ctx.clip();
 
-      ctx.fillStyle = '#030303';
+      ctx.fillStyle = '#000000';
       ctx.fill();
 
       const ix = gazeX * rx * 0.34;
@@ -421,7 +416,7 @@ export function ObservingVoidCanvas({
 
       const outerCount = Math.max(8, Math.round((2 * Math.PI * irisR) / (irisFont * 0.78)));
       const outerAlpha = Math.min(0.98, (0.42 + depth * 0.38 + awareness * 0.2) * alpha);
-      ctx.fillStyle = `rgba(232, 232, 232, ${outerAlpha})`;
+      ctx.fillStyle = `rgba(244, 244, 244, ${outerAlpha})`;
       for (let i = 0; i < outerCount; i++) {
         const angle = (i / outerCount) * Math.PI * 2;
         ctx.fillText(
@@ -448,7 +443,7 @@ export function ObservingVoidCanvas({
       // Pure matte black pupil void
       ctx.beginPath();
       ctx.arc(ix, iy, pupilR, 0, Math.PI * 2);
-      ctx.fillStyle = '#030303';
+      ctx.fillStyle = '#000000';
       ctx.fill();
 
       // Inner pupil collar on prominent foreground eyes
@@ -477,16 +472,27 @@ export function ObservingVoidCanvas({
 
       ctx.restore();
 
-      // 2. Eyelid Binary Contour Streams with crisp slight luminescence
+      // 2. Eyelid Binary Contour Streams — crisp white + lightweight RGB dispersion strongest near outer curved edges
       ctx.font = `400 ${glyphSize.toFixed(1)}px "JetBrains Mono", monospace`;
       const lidCount = Math.max(7, Math.round((rx * 2.15) / (glyphSize * 0.78)));
 
       const upperAlpha = Math.min(0.98, (0.38 + depth * 0.44 + awareness * 0.18) * alpha);
-      if (depth > 0.42) {
-        ctx.shadowColor = `rgba(255, 255, 255, ${(0.22 + depth * 0.16 + awareness * 0.14) * alpha})`;
-        ctx.shadowBlur = 3 + depth * 2.5;
+      const edgeRgbShift = depth > 0.42 ? 0.9 + eye.distFromCenter * 1.4 : 0;
+
+      if (edgeRgbShift > 0) {
+        ctx.fillStyle = `rgba(255, 38, 38, ${upperAlpha * 0.52})`;
+        for (let i = 0; i <= lidCount; i++) {
+          const u = -1 + (2 * i) / lidCount;
+          ctx.fillText(bits[i % bits.length] ? '1' : '0', u * rx - edgeRgbShift, upperLidY(u, currentRy));
+        }
+        ctx.fillStyle = `rgba(38, 222, 255, ${upperAlpha * 0.48})`;
+        for (let i = 0; i <= lidCount; i++) {
+          const u = -1 + (2 * i) / lidCount;
+          ctx.fillText(bits[i % bits.length] ? '1' : '0', u * rx + edgeRgbShift, upperLidY(u, currentRy));
+        }
       }
-      ctx.fillStyle = `rgba(242, 242, 242, ${upperAlpha})`;
+
+      ctx.fillStyle = `rgba(255, 255, 255, ${upperAlpha})`;
       for (let i = 0; i <= lidCount; i++) {
         const u = -1 + (2 * i) / lidCount;
         const px = u * rx;
@@ -494,14 +500,11 @@ export function ObservingVoidCanvas({
         ctx.fillText(bits[i % bits.length] ? '1' : '0', px, py);
 
         if (depth > 0.78 && i > 1 && i < lidCount - 1 && i % 2 === 0) {
-          ctx.fillStyle = `rgba(145, 145, 145, ${upperAlpha * 0.32})`;
+          ctx.fillStyle = `rgba(185, 185, 185, ${upperAlpha * 0.32})`;
           ctx.fillText(bits[(140 + i) % bits.length] ? '0' : '1', px, py - glyphSize * 0.72);
-          ctx.fillStyle = `rgba(242, 242, 242, ${upperAlpha})`;
+          ctx.fillStyle = `rgba(255, 255, 255, ${upperAlpha})`;
         }
       }
-
-      ctx.shadowBlur = 0;
-      ctx.shadowColor = 'transparent';
 
       const lowerAlpha = Math.min(0.78, (0.22 + depth * 0.28 + awareness * 0.14) * alpha);
       ctx.fillStyle = `rgba(178, 178, 178, ${lowerAlpha})`;
@@ -517,23 +520,21 @@ export function ObservingVoidCanvas({
     };
 
     const render = (now: number) => {
+      if (!isVisible || document.hidden) {
+        rafId = 0;
+        return;
+      }
       rafId = window.requestAnimationFrame(render);
-      if (!isVisible) return;
 
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       const elapsedMs = now - startTime;
       const elapsedSec = elapsedMs / 1000;
 
-      // Choreographed Simultaneous Awakening Phases (skipped instantly if awakenedRef.current is true)
+      // Choreographed Simultaneous Awakening Phases
       const inAwakening = shouldAnimateOpening && !awakenedRef.current;
 
-      // Phase 2 (0.20s -> 0.85s): Ambient binary characters gradually materialize
-      const bitsReveal = inAwakening
-        ? easeOutCubic((elapsedSec - 0.2) / 0.65)
-        : 1;
-
-      // Phase 3 (0.68s -> 1.28s): ALL binary eyes appear and OPEN SIMULTANEOUSLY
+      // ALL binary eyes appear and OPEN SIMULTANEOUSLY
       const eyeFadeReveal = inAwakening
         ? easeOutCubic((elapsedSec - 0.62) / 0.45)
         : 1;
@@ -567,30 +568,9 @@ export function ObservingVoidCanvas({
         ((pointer.smoothY / Math.max(1, height)) - 0.5) *
         (reducedMotion || inAwakening ? 0 : -1);
 
-      // Pure matte black void (#030303)
-      ctx.fillStyle = '#030303';
+      // Pure OLED pitch-black void (#000000) with subtle CRT phosphor persistence on motion
+      ctx.fillStyle = reducedMotion ? '#000000' : 'rgba(0, 0, 0, 0.8)';
       ctx.fillRect(0, 0, width, height);
-
-      // Ambient drifting binary characters with subtle white luminescence
-      if (bitsReveal > 0.01) {
-        ctx.font = '300 9px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        for (const bit of ambientBits) {
-          if (!reducedMotion) {
-            bit.nx = (bit.nx + bit.vx * (dt * 1000) + 1) % 1;
-            bit.ny = (bit.ny + bit.vy * (dt * 1000) + 1) % 1;
-            if (Math.random() < 0.004) {
-              bit.char = bit.char === '1' ? '0' : '1';
-            }
-          }
-          const bx = bit.nx * width + parallaxX * (6 + bit.depth * 14);
-          const by = bit.ny * height + parallaxY * (4 + bit.depth * 10);
-          const twinkle = 0.45 + 0.55 * Math.sin(elapsedSec * bit.flickerSpeed + bit.phase);
-          ctx.fillStyle = `rgba(225, 225, 225, ${bit.alpha * twinkle * bitsReveal})`;
-          ctx.fillText(bit.char, bx, by);
-        }
-      }
 
       if (eyeFadeReveal <= 0.01) return;
 
@@ -701,12 +681,13 @@ export function ObservingVoidCanvas({
       }
     };
 
-    rafId = window.requestAnimationFrame(render);
+    startRaf();
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      stopRaf();
       ro.disconnect();
       io.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('touchstart', onTouchMove);
       window.removeEventListener('touchmove', onTouchMove);

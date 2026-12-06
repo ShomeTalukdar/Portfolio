@@ -34,6 +34,12 @@ export function ProjectVisualCanvas({
     let phase = 0;
     let hoverSmooth = 0;
     const pointer = { nx: 0.5, ny: 0.5 };
+    let cachedClock = new Date().toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    let lastClockCheck = performance.now();
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -49,13 +55,34 @@ export function ProjectVisualCanvas({
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
+    const startRaf = () => {
+      if (!rafId && visible && !document.hidden) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const stopRaf = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
     const io = new IntersectionObserver(
       (entries) => {
         visible = entries[0]?.isIntersecting ?? false;
+        if (visible) startRaf();
+        else stopRaf();
       },
       { threshold: 0.05 },
     );
     io.observe(canvas);
+
+    const onVisibilityChange = () => {
+      if (document.hidden) stopRaf();
+      else startRaf();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     const onMove = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
@@ -112,23 +139,26 @@ export function ProjectVisualCanvas({
         ctx.fillText(i % 2 === 0 ? '1' : '0', px, py);
       }
 
-      // Centered minimal monochrome clock glyph
-      const now = new Date();
-      const clock = now.toLocaleTimeString('en-GB', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-      });
+      // Centered minimal monochrome clock glyph (cached once per second)
+      const nowMs = performance.now();
+      if (nowMs - lastClockCheck >= 1000) {
+        lastClockCheck = nowMs;
+        cachedClock = new Date().toLocaleTimeString('en-GB', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        });
+      }
       ctx.font = '600 32px "Space Grotesk", sans-serif';
       ctx.fillStyle = `rgba(245, 245, 245, ${0.78 + h * 0.2})`;
-      ctx.fillText(clock, cx, cy - 4);
+      ctx.fillText(cachedClock, cx, cy - 4);
 
       ctx.font = '400 9px "JetBrains Mono", monospace';
-      ctx.fillStyle = 'rgba(155, 155, 155, 0.75)';
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillText('START ENVIRONMENT // LIVE', cx, cy + 22);
 
       ctx.textAlign = 'left';
-      ctx.fillStyle = 'rgba(135, 135, 135, 0.72)';
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillText('CUSTOM NEW TAB // PARTICLE FIELD', 18, 24);
     };
 
@@ -175,9 +205,9 @@ export function ProjectVisualCanvas({
 
       ctx.textAlign = 'left';
       ctx.font = '400 10px "JetBrains Mono", monospace';
-      ctx.fillStyle = 'rgba(135, 135, 135, 0.72)';
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillText('CLINICAL SIGNAL // VITAL FLOW', 18, 24);
-      ctx.fillStyle = 'rgba(185, 185, 185, 0.78)';
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillText('01001100 · CARE INTERFACE', 18, height - 16);
     };
 
@@ -214,7 +244,7 @@ export function ProjectVisualCanvas({
       }
 
       ctx.textAlign = 'left';
-      ctx.fillStyle = 'rgba(135, 135, 135, 0.72)';
+      ctx.fillStyle = '#FFFFFF';
       ctx.font = '400 10px "JetBrains Mono", monospace';
       ctx.fillText('SKILL TOPOLOGY // PLANLEY MATRIX', 18, 24);
     };
@@ -293,7 +323,7 @@ export function ProjectVisualCanvas({
         }
       }
 
-      ctx.fillStyle = 'rgba(135, 135, 135, 0.72)';
+      ctx.fillStyle = '#FFFFFF';
       ctx.font = '400 10px "JetBrains Mono", monospace';
       ctx.fillText('ORBITAL TELEMETRY // 3D SPATIAL STUDY', 18, 24);
     };
@@ -314,7 +344,7 @@ export function ProjectVisualCanvas({
           (0.28 + ((r * 37) % 55) / 100) *
           (0.85 + pulse * 0.15);
 
-        ctx.fillStyle = 'rgba(105, 105, 105, 0.72)';
+        ctx.fillStyle = '#FFFFFF';
         ctx.fillText(`ANON#${String(104 + r * 19)}`, 18, y + 8);
 
         ctx.fillStyle =
@@ -328,13 +358,16 @@ export function ProjectVisualCanvas({
         ctx.fillText(bitStr, 96 + Math.max(24, barW), y + 8);
       }
 
-      ctx.fillStyle = 'rgba(135, 135, 135, 0.72)';
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillText('ANONYMOUS THREAD STREAM // REDACTED', 18, 22);
     };
 
     const tick = () => {
+      if (!visible || document.hidden) {
+        rafId = 0;
+        return;
+      }
       rafId = window.requestAnimationFrame(tick);
-      if (!visible) return;
 
       const targetHover = hoveredRef.current ? 1 : 0;
       hoverSmooth += (targetHover - hoverSmooth) * 0.08;
@@ -342,7 +375,7 @@ export function ProjectVisualCanvas({
         phase += 0.016 * (1 + hoverSmooth * 0.65);
       }
 
-      ctx.fillStyle = '#060606';
+      ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, width, height);
 
       if (type === 'newtab') drawNewTab(phase, hoverSmooth);
@@ -352,12 +385,13 @@ export function ProjectVisualCanvas({
       else drawSpillATea(phase, hoverSmooth);
     };
 
-    rafId = window.requestAnimationFrame(tick);
+    startRaf();
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      stopRaf();
       ro.disconnect();
       io.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       canvas.removeEventListener('pointermove', onMove);
     };
   }, [type, reducedMotion]);
